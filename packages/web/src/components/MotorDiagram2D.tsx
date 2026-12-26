@@ -66,8 +66,39 @@ export const MotorDiagram2D: React.FC<MotorDiagram2DProps> = ({ result }) => {
     }
     ctx.restore();
 
-    // 1. Draw Rotor Back Iron & N/S Magnets
-    if (showRotor) {
+    const isStepper = Boolean(diagram.stepperMeta);
+    const phaseColors: Record<'A' | 'B' | 'C', { stroke: string; fill: string }> = isStepper
+      ? {
+          A: { stroke: '#f97316', fill: 'rgba(249, 115, 22, 0.28)' },
+          B: { stroke: '#38bdf8', fill: 'rgba(56, 189, 248, 0.28)' },
+          C: { stroke: '#22c55e', fill: 'rgba(34, 197, 94, 0.26)' },
+        }
+      : PHASE_COLORS;
+
+    // 1. Draw Rotor (Toothed Stepper Rotor Contours OR BLDC Permanent Magnets)
+    if (showRotor && diagram.rotorContoursMm && diagram.rotorContoursMm.length > 0) {
+      ctx.save();
+      ctx.beginPath();
+      for (const ring of diagram.rotorContoursMm) {
+        if (ring.length < 3) continue;
+        ring.forEach((pt, i) => {
+          const [px, py] = toPx(pt.x, pt.y);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+      }
+      ctx.fillStyle =
+        diagram.stepperMeta?.stepperType === 'hybrid_pm'
+          ? 'rgba(99, 102, 241, 0.34)'
+          : 'rgba(148, 163, 184, 0.36)';
+      ctx.strokeStyle =
+        diagram.stepperMeta?.stepperType === 'hybrid_pm' ? '#818cf8' : '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.fill('evenodd');
+      ctx.stroke();
+      ctx.restore();
+    } else if (showRotor) {
       const rInner = diagram.statorIdMm / 2;
       const rMagIn =
         diagram.topology === 'outrunner'
@@ -168,7 +199,7 @@ export const MotorDiagram2D: React.FC<MotorDiagram2DProps> = ({ result }) => {
 
     for (const tooth of diagram.scheme.teeth) {
       const center = tooth.toothIndex * pitch;
-      const style = PHASE_COLORS[tooth.phase];
+      const style = phaseColors[tooth.phase];
       const cosC = Math.cos(center);
       const sinC = Math.sin(center);
 
@@ -254,6 +285,7 @@ export const MotorDiagram2D: React.FC<MotorDiagram2DProps> = ({ result }) => {
   }, [diagram, showRotor, showNeedle]);
 
   if (!diagram) return null;
+  const sm = diagram.stepperMeta;
 
   return (
     <div className="viewport-shell">
@@ -263,7 +295,7 @@ export const MotorDiagram2D: React.FC<MotorDiagram2DProps> = ({ result }) => {
             className={`tool-btn ${showRotor ? 'active' : ''}`}
             onClick={() => setShowRotor((v) => !v)}
           >
-            Rotor Magnets ({diagram.scheme.poles}P)
+            {sm ? `Toothed Rotor (${sm.rotorTeeth}T)` : `Rotor Magnets (${diagram.scheme.poles}P)`}
           </button>
           <button
             className={`tool-btn ${showNeedle ? 'active' : ''}`}
@@ -275,7 +307,9 @@ export const MotorDiagram2D: React.FC<MotorDiagram2DProps> = ({ result }) => {
 
         <div className="toolbar-group">
           <span className="mono-badge">
-            {diagram.scheme.slots}N{diagram.scheme.poles}P · {diagram.scheme.notation} · kw={diagram.scheme.windingFactorKw.toFixed(3)} · LCM={diagram.scheme.coggingLcm}
+            {sm
+              ? `${diagram.scheme.slots}P/${sm.rotorTeeth}R · ${sm.stepAngleDeg.toFixed(2)}°/step (${sm.stepsPerRev} steps/rev) · ${diagram.scheme.notation}`
+              : `${diagram.scheme.slots}N${diagram.scheme.poles}P · ${diagram.scheme.notation} · kw=${diagram.scheme.windingFactorKw.toFixed(3)} · LCM=${diagram.scheme.coggingLcm}`}
           </span>
         </div>
       </div>
@@ -289,14 +323,24 @@ export const MotorDiagram2D: React.FC<MotorDiagram2DProps> = ({ result }) => {
           <span className="legend-item">
             <span className="swatch" style={{ background: '#f97316' }} /> Phase A (A=CW / a=CCW)
           </span>
-          <span className="legend-item">
-            <span className="swatch" style={{ background: '#22c55e' }} /> Phase B
-          </span>
-          <span className="legend-item">
-            <span className="swatch" style={{ background: '#38bdf8' }} /> Phase C
-          </span>
+          {sm ? (
+            <span className="legend-item">
+              <span className="swatch" style={{ background: '#38bdf8' }} /> Phase B (B=CW / b=CCW)
+            </span>
+          ) : (
+            <>
+              <span className="legend-item">
+                <span className="swatch" style={{ background: '#22c55e' }} /> Phase B
+              </span>
+              <span className="legend-item">
+                <span className="swatch" style={{ background: '#38bdf8' }} /> Phase C
+              </span>
+            </>
+          )}
           <span className="legend-hint">
-            {diagram.termination === 'star' ? 'Star (Y)' : 'Delta (Δ)'} · Slot Fill {(diagram.slotFillFactor * 100).toFixed(1)}% · Export DXF/SVG for laser-cut laminations
+            {sm
+              ? `2-Phase Bipolar (EMDRV U/V + W/X) · Slot Fill ${(diagram.slotFillFactor * 100).toFixed(1)}% · DXF includes Stator + Rotor`
+              : `${diagram.termination === 'star' ? 'Star (Y)' : 'Delta (Δ)'} · Slot Fill ${(diagram.slotFillFactor * 100).toFixed(1)}% · Export DXF/SVG for laser-cut laminations`}
           </span>
         </div>
       </div>

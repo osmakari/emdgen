@@ -22,6 +22,7 @@ interface AnalysisPanelProps {
 
 export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ result }) => {
   const s = result.summary;
+  const isStepper = Boolean(result.motorDiagram?.stepperMeta);
   const isMotor = Boolean(result.motorDiagram);
 
   const handleExportBobbinStl = async () => {
@@ -44,6 +45,13 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ result }) => {
       bytes,
       'model/stl'
     );
+  };
+
+  const handleExportRotorStl = async () => {
+    const rotor = result.assembly.parts.filter((p) => p.role === 'rotor');
+    if (rotor.length === 0) return;
+    const bytes = exportPartsToBinaryStl(rotor, `emdgen rotor ${result.displayName}`);
+    await saveArtifactFile(`${result.deviceType}_rotor.stl`, bytes, 'model/stl');
   };
 
   const handleExportDxf = async () => {
@@ -99,14 +107,41 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ result }) => {
         <div>
           <h2 className="panel-title">Analysis &amp; Export</h2>
           <p className="panel-subtitle">
-            {isMotor ? '3-Phase Motor Stator Solver' : 'Real-time Electromagnetic Solver'}
+            {isStepper
+              ? '2-Phase Stepper Solver'
+              : isMotor
+                ? '3-Phase Motor Stator Solver'
+                : 'Real-time Electromagnetic Solver'}
           </p>
         </div>
       </div>
 
       <div className="panel-scroll">
         {/* KPI Highlight Grid */}
-        {isMotor ? (
+        {isStepper ? (
+          <div className="kpi-grid">
+            <div className="kpi-card accent-copper">
+              <span className="kpi-label">Step Angle</span>
+              <span className="kpi-value">{(s.stepAngleDeg ?? 0).toFixed(1)}°</span>
+              <span className="kpi-sub">{s.stepsPerRev ?? 0} full · {(s.stepsPerRev ?? 0) * 16} (1/16)</span>
+            </div>
+            <div className="kpi-card accent-cyan">
+              <span className="kpi-label">Holding Torque</span>
+              <span className="kpi-value">{((s.holdingTorqueNm ?? 0) * 1000).toFixed(0)}</span>
+              <span className="kpi-sub">mN·m @ {s.currentA.toFixed(2)} A</span>
+            </div>
+            <div className="kpi-card">
+              <span className="kpi-label">Phase R / L</span>
+              <span className="kpi-value">{(s.phaseResistanceOhm ?? 0).toFixed(1)} Ω</span>
+              <span className="kpi-sub">{(s.phaseInductanceMh ?? 0).toFixed(1)} mH · {s.fillFactorPct}% fill</span>
+            </div>
+            <div className="kpi-card">
+              <span className="kpi-label">Pull-Out Speed</span>
+              <span className="kpi-value">{s.maxPullOutRpm ?? 0}</span>
+              <span className="kpi-sub">RPM · {s.totalTurns} T · {s.wireLengthM} m</span>
+            </div>
+          </div>
+        ) : isMotor ? (
           <div className="kpi-grid">
             <div className="kpi-card accent-copper">
               <span className="kpi-label">Velocity (Kv)</span>
@@ -177,6 +212,11 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ result }) => {
               <button className="export-btn" onClick={handleExportBobbinStl}>
                 <Layers size={14} /> End-Caps STL
               </button>
+              {isStepper && (
+                <button className="export-btn" onClick={handleExportRotorStl}>
+                  <Box size={14} /> Rotor STL
+                </button>
+              )}
               <button className="export-btn" onClick={handleExportDxf} disabled={!result.cad2D}>
                 <Download size={14} /> Lamination DXF
               </button>

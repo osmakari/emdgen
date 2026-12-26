@@ -87,11 +87,12 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({
             <h3 className="group-label">{groupName}</h3>
             <div className="param-list">
               {fields.map((field) => {
-                // Hide non-applicable winding mode field to keep inspector uncluttered
+                // Hide non-applicable winding/architecture fields to keep inspector uncluttered
                 if (field.key === 'targetTurns' && windingMode !== 'target_turns') return null;
                 if (field.key === 'fillRatioLimit' && windingMode !== 'fill_bobbin') return null;
                 if (field.key === 'turnsPerTooth' && windingMode !== 'target_turns') return null;
                 if (field.key === 'slotFillLimit' && windingMode !== 'fill_slot') return null;
+                if (field.key === 'magnetGrade' && params.stepperType === 'variable_reluctance') return null;
 
                 const val = params[field.key] ?? field.defaultValue;
 

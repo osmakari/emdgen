@@ -1,6 +1,7 @@
 import type { DeviceCategory, DeviceGenerator } from '../schema/device.js';
 import { BldcMotorGenerator } from './bldc-motor.js';
 import { ElectromagnetGenerator } from './electromagnet.js';
+import { StepperMotorGenerator } from './stepper-motor.js';
 
 export interface DeviceCatalogEntry {
   id: string;
@@ -29,13 +30,6 @@ export function listDeviceGenerators(): DeviceGenerator[] {
  */
 export const PLANNED_DEVICE_CATALOG: DeviceCatalogEntry[] = [
   {
-    id: 'stepper_motor',
-    name: 'Hybrid / Variable Reluctance Stepper',
-    category: 'stepper',
-    description: 'Bipolar/unipolar phase coils, tooth geometry, detent & holding torque estimates.',
-    status: 'planned',
-  },
-  {
     id: 'transformer',
     name: 'Bobbin / E-Core Transformer',
     category: 'transformer',
@@ -58,3 +52,4 @@ export function listDeviceCatalog(): DeviceCatalogEntry[] {
 // Register built-in generators
 registerDeviceGenerator(new ElectromagnetGenerator());
 registerDeviceGenerator(new BldcMotorGenerator());
+registerDeviceGenerator(new StepperMotorGenerator());

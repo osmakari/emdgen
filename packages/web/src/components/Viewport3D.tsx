@@ -384,7 +384,15 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({ result }) => {
         </div>
 
         <div className="legend-row">
-          {isMotor ? (
+          {result.motorDiagram?.stepperMeta ? (
+            <>
+              <span className="legend-item"><span className="swatch" style={{ background: '#8899ad' }} /> Stator Core</span>
+              <span className="legend-item"><span className="swatch" style={{ background: '#3b82f6' }} /> End-Caps (STL)</span>
+              <span className="legend-item"><span className="swatch" style={{ background: '#f97316' }} /> Phase A</span>
+              <span className="legend-item"><span className="swatch" style={{ background: '#38bdf8' }} /> Phase B</span>
+              <span className="legend-item"><span className="swatch" style={{ background: '#94a3b8' }} /> Toothed Rotor</span>
+            </>
+          ) : isMotor ? (
             <>
               <span className="legend-item"><span className="swatch" style={{ background: '#8899ad' }} /> Stator Core</span>
               <span className="legend-item"><span className="swatch" style={{ background: '#3b82f6' }} /> End-Caps (STL)</span>

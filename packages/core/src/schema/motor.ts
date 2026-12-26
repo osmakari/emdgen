@@ -1,6 +1,7 @@
 export type MotorTopology = 'outrunner' | 'inrunner';
-export type MotorTermination = 'star' | 'delta';
+export type MotorTermination = 'star' | 'delta' | 'bipolar_2phase';
 export type MagnetGradeId = 'ferrite' | 'n35' | 'n42' | 'n52';
+export type StepperType = 'hybrid_pm' | 'variable_reluctance';
 
 export interface ToothWindingAssignment {
   toothIndex: number; // 0-based
@@ -15,8 +16,8 @@ export interface ToothWindingAssignment {
 export interface MotorWindingScheme {
   slots: number;
   poles: number;
-  phases: 3;
-  notation: string; // e.g. "AabBCcAabBCc" or "ABCABCABC"
+  phases: 2 | 3;
+  notation: string; // e.g. "AacCBbaACcbB" or "ABabABab"
   teeth: ToothWindingAssignment[];
   balanced: boolean;
   pitchFactorKp: number;
@@ -53,6 +54,17 @@ export interface MotorDiagramData {
   slotFillFactor: number;
   turnsPerTooth: number;
   scheme: MotorWindingScheme;
-  /** 2D closed lamination outer/inner contours (mm) for accurate UI cross-section rendering */
+  /** 2D closed stator lamination outer/inner contours (mm) */
   laminationContoursMm: Array<Array<{ x: number; y: number }>>;
+  /** Optional 2D closed toothed rotor lamination contours (for Hybrid/VR Stepper motors) */
+  rotorContoursMm?: Array<Array<{ x: number; y: number }>>;
+  /** Optional stepper-specific metadata */
+  stepperMeta?: {
+    stepperType: StepperType;
+    rotorTeeth: number;
+    stepAngleDeg: number;
+    stepsPerRev: number;
+    holdingTorqueNm: number;
+    phaseInductanceMh: number;
+  };
 }

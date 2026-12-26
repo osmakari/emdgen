@@ -92,6 +92,12 @@ export interface DeviceGenerationResult<TParams = Record<string, unknown>> {
     lineToLineResistanceOhm?: number;
     windingNotation?: string;
     coggingLcm?: number;
+    // Optional stepper-specific headline metrics
+    stepAngleDeg?: number;
+    stepsPerRev?: number;
+    holdingTorqueNm?: number;
+    phaseInductanceMh?: number;
+    maxPullOutRpm?: number;
   };
 }
 

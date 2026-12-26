@@ -94,7 +94,7 @@ export const EMDGEN_AGENT_TOOLS: AgentToolDescriptor[] = [
       properties: {
         deviceType: {
           type: 'string',
-          description: 'Generator ID ("electromagnet" or "bldc_motor").',
+          description: 'Generator ID ("electromagnet", "bldc_motor", or "stepper_motor").',
           default: 'electromagnet',
         },
         machineId: {
@@ -103,11 +103,11 @@ export const EMDGEN_AGENT_TOOLS: AgentToolDescriptor[] = [
         },
         presetId: {
           type: 'string',
-          description: 'Optional preset ID to start from (e.g. "holding-12v", "outrunner-12n14p-42mm", "outrunner-9n12p-28mm", "inrunner-9n6p-44mm").',
+          description: 'Optional preset ID (e.g. "holding-12v", "outrunner-12n14p-42mm", "vr-outrunner-8p6r-44mm", "hybrid-inrunner-nema17-42mm").',
         },
         params: {
           type: 'object',
-          description: 'Parameter overrides (e.g. slots, poles, statorOdMm, wireAwg, supplyVoltageV, coreDiameterMm, targetTurns).',
+          description: 'Parameter overrides (e.g. stepperType, statorPoles, rotorTeeth, slots, poles, statorOdMm, wireAwg, supplyVoltageV).',
         },
       },
     },
@@ -145,7 +145,7 @@ export const EMDGEN_AGENT_TOOLS: AgentToolDescriptor[] = [
   {
     name: 'export_artifact',
     description:
-      'Export the current device as 3D CAD (bobbin_stl, core_stl, stator_stl, insulator_stl, assembly_stl, obj), 2D laminations (dxf, svg), FEA simulation (femm), winder G-code (gcode), or JSON spec (json).',
+      'Export the current device as 3D CAD (bobbin_stl, core_stl, stator_stl, insulator_stl, rotor_stl, assembly_stl, obj), 2D laminations (dxf, svg), FEA simulation (femm), winder G-code (gcode), or JSON spec (json).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -156,6 +156,7 @@ export const EMDGEN_AGENT_TOOLS: AgentToolDescriptor[] = [
             'core_stl',
             'stator_stl',
             'insulator_stl',
+            'rotor_stl',
             'assembly_stl',
             'obj',
             'dxf',
@@ -538,6 +539,21 @@ export class EmdgenSession {
             return {
               format,
               filename: `${this.deviceType}_insulators.stl`,
+              mimeType: 'model/stl',
+              encoding: 'base64',
+              byteLength: bytes.byteLength,
+              data: bytesToBase64(bytes),
+            };
+          }
+          case 'rotor_stl': {
+            const rotor = this.result.assembly.parts.filter((p) => p.role === 'rotor');
+            if (rotor.length === 0) {
+              throw new Error('Current design does not contain a rotor mesh.');
+            }
+            const bytes = exportPartsToBinaryStl(rotor, `emdgen rotor ${this.result.displayName}`);
+            return {
+              format,
+              filename: `${this.deviceType}_rotor.stl`,
               mimeType: 'model/stl',
               encoding: 'base64',
               byteLength: bytes.byteLength,
