@@ -1,0 +1,21 @@
+{
+  "name": "emdgen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Parametric electromagnetic device generator, CAD/FEA/G-code workbench, and MCP server",
+  "packageManager": "pnpm@11.1.1",
+  "scripts": {
+    "dev": "pnpm --filter @emdgen/web dev",
+    "dev:all": "pnpm --parallel --filter @emdgen/web --filter @emdgen/mcp dev",
+    "dev:mcp": "pnpm --filter @emdgen/mcp dev",
+    "dev:mcp:stdio": "pnpm --filter @emdgen/mcp start:stdio",
+    "dev:electron": "pnpm --filter @emdgen/electron dev",
+    "build": "pnpm --filter @emdgen/core build && pnpm --filter @emdgen/mcp build && pnpm --filter @emdgen/web build && pnpm --filter @emdgen/electron build",
+    "build:core": "pnpm --filter @emdgen/core build",
+    "build:web": "pnpm --filter @emdgen/web build",
+    "build:mcp": "pnpm --filter @emdgen/mcp build",
+    "build:electron": "pnpm --filter @emdgen/electron build",
+    "test": "pnpm --filter @emdgen/core test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
